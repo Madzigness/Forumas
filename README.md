@@ -63,6 +63,7 @@ Sistemoje naudojama „Cloudflare D1“ duomenų bazė, kurioje saugomi vartotoj
 Vartotojų autentifikavimui ir prieigos teisių kontrolei naudojami JWT (angl. JSON Web Token) prieigos žetonai. Sistemos programinis kodas saugomas „GitHub“ saugykloje, kurioje vykdoma programinio kodo versijų kontrolė.
 
  <img width="940" height="340" alt="image" src="https://github.com/user-attachments/assets/6a44eb6a-fdc6-496e-923e-3fd43a5e19de" />
+
 pav. 1 Sistemos Forumas diegimo diagrama
 
 Projekto Github link: https://github.com/Madzigness/Forumas
