@@ -49,16 +49,20 @@ Administratorius galės:
   
 4.	Sistemos architektūra
 Sistemos sudedamosios dalys:
-•	Kliento pusė (angl. Front-End) – interneto naršyklėje veikianti vartotojo sąsaja, sukurta naudojant HTML, CSS ir PHP; 
-•	Serverio pusė (angl. Back-End) – naudojant PHP programavimo kalbą; 
-•	Duomenų bazė – MySQL.
+- Kliento pusė (angl. Front-End) – interneto naršyklėje veikianti vartotojo sąsaja, sukurta naudojant HTML, CSS ir JavaScript.
+- Serverio pusė (angl. Back-End) – naudojant JavaScript programavimo kalbą ir „Cloudflare Workers“ serverio vykdymo aplinką.
+- Duomenų bazė – „Cloudflare D1“ reliacinė duomenų bazė, pagrįsta SQLite technologija.
+- Aplikacijų programavimo sąsaja (API) – REST API, skirta duomenų mainams tarp kliento ir serverio.
 
-pav. 1 pavaizduota kuriamos forumo tipo svetainės diegimo diagrama.
-Sistemos veikimui ir testavimui naudojama XAMPP serverio aplinka, kurioje veikia Apache žiniatinklio serveris ir MySQL duomenų bazė. Kiekviena sistemos dalis vykdoma tame pačiame kompiuteryje, naudojant XAMPP aplinką.
-Internetinė aplikacija yra pasiekiama per HTTP protokolą. Vartotojas, naudodamasis interneto naršykle, siunčia užklausas į Apache serverį, kuris apdoroja PHP programos kodą ir grąžina sugeneruotą turinį vartotojui.
-Sistemoje naudojama MySQL duomenų bazė, kurioje saugoma forumo informacija, tokia kaip vartotojų duomenys, forumo temos, pranešimai ir kita su sistemos veikimu susijusi informacija. Duomenų bazei administruoti naudojamas phpMyAdmin, kuris yra XAMPP aplinkos dalis. PHP programa sąveikauja su MySQL duomenų baze naudodama duomenų bazės prisijungimo ir užklausų mechanizmus.
+1 pav. pavaizduota kuriamos forumo tipo svetainės diegimo diagrama. Sistemos talpinimui ir veikimui naudojama „Cloudflare“ debesų kompiuterijos platforma, kurioje vykdoma serverio programinė logika ir talpinama duomenų bazė. Internetinė aplikacija pasiekiama per HTTPS protokolą.
 
- <img width="761" height="434" alt="Model" src="https://github.com/user-attachments/assets/f84e19ae-cb2b-4035-a912-2fe339c7283a" />
+Vartotojas, naudodamasis interneto naršykle, siunčia HTTP užklausas per saugų HTTPS ryšį į serverio pusėje veikiančią REST API. Serveris, naudodamas „Cloudflare Workers“ vykdymo aplinką, apdoroja gautas užklausas, vykdo sistemos programinę logiką, atlieka duomenų bazės užklausas ir grąžina rezultatus vartotojui JSON formatu.
+
+Sistemoje naudojama „Cloudflare D1“ duomenų bazė, kurioje saugomi vartotojų duomenys, forumo kategorijos, temos, pranešimai, komentarai, reakcijos ir kita su sistemos veikimu susijusi informacija. Duomenų bazei administruoti naudojama „Cloudflare“ valdymo sąsaja. Serverio programa sąveikauja su duomenų baze naudodama „Cloudflare D1“ programavimo sąsają ir parametrizuotas SQL užklausas.
+
+Vartotojų autentifikavimui ir prieigos teisių kontrolei naudojami JWT (angl. JSON Web Token) prieigos žetonai. Sistemos programinis kodas saugomas „GitHub“ saugykloje, kurioje vykdoma programinio kodo versijų kontrolė.
+
+ <img width="940" height="340" alt="image" src="https://github.com/user-attachments/assets/6a44eb6a-fdc6-496e-923e-3fd43a5e19de" />
 pav. 1 Sistemos Forumas diegimo diagrama
 
 Projekto Github link: https://github.com/Madzigness/Forumas
