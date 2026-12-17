@@ -1,0 +1,8 @@
+dist/
+site.tar.gz
+
+node_modules/
+.wrangler/
+.cloudflare/
+.dev.vars*
+.env*

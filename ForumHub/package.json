@@ -1,0 +1,14 @@
+{
+  "name": "forumhub",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "build": "node scripts/build-cloudflare.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "npm run build && node tests/api-test.mjs",
+    "deploy": "node scripts/deploy-cloudflare.mjs",
+    "start": "node scripts/deploy-cloudflare.mjs"
+  },
+  "devDependencies": {"wrangler": "^4.0.0"}
+}

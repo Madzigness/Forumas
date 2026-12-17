@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import fs from 'node:fs';
+import {randomBytes} from 'node:crypto';
+const testPassword=()=> 'Test!Aa1-'+randomBytes(18).toString('base64url');
+import worker from '../dist/server/index.js';
+const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(fs.readFileSync('drizzle/0000_forum.sql','utf8').replaceAll('--> statement-breakpoint',''));
+class D1Statement{constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...a){return new D1Statement(this.sql,a)} async first(){return db.prepare(this.sql).get(...this.args)||null}async all(){return {results:db.prepare(this.sql).all(...this.args)}}async run(){let r=db.prepare(this.sql).run(...this.args);return {meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}}}
+const env={JWT_SECRET:randomBytes(48).toString('base64url'),ADMIN_PASSWORD:testPassword(),DEMO_PASSWORD:testPassword(),DB:{prepare:s=>new D1Statement(s),batch:async ops=>{db.exec('BEGIN');try{let r=[];for(let op of ops)r.push(await op.run());db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
+let token='',cookie='';let results=[];
+async function call(method,path,expected,body,auth=true){let h={};if(body!==undefined)h['Content-Type']='application/json';if(auth&&token)h.Authorization='Bearer '+token;if(cookie)h.Cookie=cookie;let r=await worker.fetch(new Request('https://forum.test'+path,{method,headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),env);let t=await r.text();assert.equal(r.status,expected,method+' '+path+' '+t);if(r.headers.get('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0];results.push(method+' '+path+' → '+r.status);return t?JSON.parse(t):null;}
+await call('GET','/api/dashboard',200);
+let d=await call('POST','/api/auth/login',200,{email:'matas@forumhub.lt',password:env.DEMO_PASSWORD});token=d.access_token;
+assert.equal(JSON.parse(Buffer.from(token.split('.')[1],'base64url')).role,'member');
+await call('GET','/api/topics?page=1&limit=2&q=programavimo',200);
+let t=await call('POST','/api/topics',201,{category_id:1,title:'Testavimo tema',description:'Testuojame REST API'});assert.equal(t._links.self.href,'/api/topics/'+t.id);
+await call('GET',t._links.self.href,200);await call('PUT',t._links.self.href,200,{category_id:2,title:'Atnaujinta tema',description:'Atnaujinta per REST'});
+let p=await call('POST',t._links.posts.href,201,{body:'Naujas testavimo pranešimas'});await call('GET',t._links.posts.href+'?limit=5',200);await call('GET',p._links.self.href,200);await call('PUT',p._links.self.href,200,{body:'Atnaujintas pranešimas'});
+let c=await call('POST',p._links.comments.href,201,{body:'Testavimo komentaras'});await call('GET',p._links.comments.href,200);await call('GET',c._links.self.href,200);await call('PUT',c._links.self.href,200,{body:'Atnaujintas komentaras'});
+await call('POST',p._links.self.href+'/reactions',200);await call('GET',p._links.self.href+'/reactions',200);await call('DELETE',p._links.self.href+'/reactions',204);
+await call('POST','/api/reports',201,{target_type:'comment',target_id:c.id,reason:'Testinis pranešimas'});
+await call('GET','/api/topics/99999',404);await call('GET','/api/topics/2/posts/'+p.id,404);
+await call('POST','/api/topics',422,{title:''});await call('POST','/api/topics',401,{title:'Neleista'},false);await call('DELETE','/api/topics/2',403);
+let old=token;d=await call('POST','/api/auth/refresh',200);token=d.access_token;
+await call('DELETE',c._links.self.href,204);await call('DELETE',p._links.self.href,204);await call('DELETE',t._links.self.href,204);
+await call('POST','/api/auth/logout',204);await call('GET','/api/me',401);
+d=await call('POST','/api/auth/login',200,{email:'admin@forumhub.lt',password:env.ADMIN_PASSWORD});token=d.access_token;
+await call('GET','/api/users',200);await call('GET','/api/reports',200);await call('GET','/api/categories',200);let cat=await call('POST','/api/categories',201,{name:'Testas',description:'Testinė kategorija',color:'blue'});await call('GET',cat._links.self.href,200);await call('PUT',cat._links.self.href,200,{name:'Pakeistas testas',description:'Pakeista kategorija',color:'teal'});await call('DELETE',cat._links.self.href,204);
+await call('GET','/api/users/3',200);await call('PUT','/api/users/3',200,{role:'member',active:false});await call('POST','/api/auth/register',201,{username:'Testuotojas',email:'test@example.com',password:testPassword()});
+await call('POST','/api/auth/logout',204);
+console.log(results.join('\n'));console.log('PASS: '+results.length+' HTTP requests');
